@@ -53,7 +53,7 @@ public static class WindowEnumerator
     }
 
     private static bool IsCloaked(IntPtr hwnd)
-        => Win32.DwmGetWindowAttribute(hwnd, Win32.DWMWA_CLOAKED, out bool cloaked, sizeof(bool)) == 0 && cloaked;
+        => Win32.DwmGetWindowAttribute(hwnd, Win32.DWMWA_CLOAKED, out bool cloaked, sizeof(int)) == 0 && cloaked;
 
     private static string GetTitle(IntPtr hwnd)
     {
