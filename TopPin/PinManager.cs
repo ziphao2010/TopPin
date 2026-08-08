@@ -4,14 +4,19 @@ public sealed class PinManager
 {
     private readonly SettingsStore _store;
     private readonly Dictionary<IntPtr, PinnedWindow> _pinnedByHwnd = new();
-    private readonly Dictionary<PinnedWindow, IntPtr> _hwndByRecord = new();
+    private readonly Dictionary<PinnedWindow, DateTime> _retryBlockedUntil = new();
     private List<PinnedWindow> _records = new();
 
+    private static readonly TimeSpan RetryCooldown = TimeSpan.FromMinutes(10);
+
     public event Action<string>? PinFailed;
+    public event Action? PersistFailed;
 
     public PinManager(SettingsStore store) => _store = store;
 
     public IReadOnlyList<IntPtr> PinnedHwnds => _pinnedByHwnd.Keys.ToList();
+
+    private IReadOnlySet<PinnedWindow> InUseRecords => _pinnedByHwnd.Values.ToHashSet();
 
     public void LoadPersisted() => _records = _store.Load();
 
@@ -30,9 +35,8 @@ public sealed class PinManager
 
         var record = new PinnedWindow(w.ProcessPath, w.Title);
         _pinnedByHwnd[w.Hwnd] = record;
-        _hwndByRecord[record] = w.Hwnd;
         if (!_records.Contains(record)) _records.Add(record);
-        _store.Save(_records);
+        SaveRecords();
     }
 
     public void Unpin(IntPtr hwnd)
@@ -40,27 +44,38 @@ public sealed class PinManager
         SetTopMost(hwnd, topmost: false);
         if (_pinnedByHwnd.Remove(hwnd, out var record))
         {
-            _hwndByRecord.Remove(record);
-            _records.Remove(record);
-            _store.Save(_records);
+            bool stillUsed = _pinnedByHwnd.Values.Contains(record);
+            if (!stillUsed) _records.Remove(record);
+            SaveRecords();
         }
     }
 
     public void RemoveWindow(IntPtr hwnd)
     {
-        if (_pinnedByHwnd.Remove(hwnd, out var record))
-            _hwndByRecord.Remove(record);
+        _pinnedByHwnd.Remove(hwnd);
     }
 
     public bool TryRestore(WindowInfo w)
     {
-        var record = MatchResolver.Resolve(_records, _pinnedByHwnd.Values.ToHashSet(), w.ProcessPath, w.Title);
+        var record = MatchResolver.Resolve(_records, InUseRecords, w.ProcessPath, w.Title);
         if (record is null) return false;
-        if (!TrySetTopMost(w.Hwnd)) return false;
+        if (_retryBlockedUntil.TryGetValue(record, out var blockedUntil) && DateTime.Now < blockedUntil)
+            return false;
+        if (!TrySetTopMost(w.Hwnd))
+        {
+            _retryBlockedUntil[record] = DateTime.Now.Add(RetryCooldown);
+            return false;
+        }
 
         _pinnedByHwnd[w.Hwnd] = record;
-        _hwndByRecord[record] = w.Hwnd;
+        _retryBlockedUntil.Remove(record);
         return true;
+    }
+
+    private void SaveRecords()
+    {
+        if (!_store.Save(_records))
+            PersistFailed?.Invoke();
     }
 
     private bool TrySetTopMost(IntPtr hwnd)
