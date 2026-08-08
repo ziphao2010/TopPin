@@ -52,4 +52,27 @@ public class SettingsStoreTests : IDisposable
         Assert.Empty(result);
         Assert.True(File.Exists(path + ".bak"));
     }
+
+    [Fact]
+    public void Save_WritesCamelCaseJson()
+    {
+        var store = NewStore();
+        store.Save(new List<PinnedWindow> { new(@"C:\app\a.exe", "窗口A") });
+        var json = File.ReadAllText(Path.Combine(_dir, "pinned.json"));
+        Assert.Contains("\"pinned\"", json);
+        Assert.Contains("\"processPath\"", json);
+        Assert.Contains("\"title\"", json);
+    }
+
+    [Fact]
+    public void Load_CaseInsensitive_ReadsCamelCaseFile()
+    {
+        var path = Path.Combine(_dir, "pinned.json");
+        File.WriteAllText(path, """{"pinned":[{"processPath":"C:\\app\\a.exe","title":"窗口A"}]}""");
+        var store = new SettingsStore(path);
+        var loaded = store.Load();
+        Assert.Single(loaded);
+        Assert.Equal(@"C:\app\a.exe", loaded[0].ProcessPath);
+        Assert.Equal("窗口A", loaded[0].Title);
+    }
 }
