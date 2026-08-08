@@ -36,6 +36,8 @@ public sealed class TrayAppContext : ApplicationContext
     private void RebuildMenu()
     {
         _menu.SuspendLayout();
+        foreach (ToolStripItem item in _menu.Items)
+            item.Image?.Dispose();
         _menu.Items.Clear();
 
         var windows = WindowEnumerator.Enumerate();
