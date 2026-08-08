@@ -75,4 +75,22 @@ public class SettingsStoreTests : IDisposable
         Assert.Equal(@"C:\app\a.exe", loaded[0].ProcessPath);
         Assert.Equal("窗口A", loaded[0].Title);
     }
+
+    [Fact]
+    public void Save_ReadOnlyFile_ReturnsFalse()
+    {
+        var path = Path.Combine(_dir, "pinned.json");
+        File.WriteAllText(path, "{}");
+        File.SetAttributes(path, FileAttributes.ReadOnly);
+        try
+        {
+            var store = new SettingsStore(path);
+            var result = store.Save(new List<PinnedWindow> { new(@"C:\app\a.exe", "窗口A") });
+            Assert.False(result);
+        }
+        finally
+        {
+            File.SetAttributes(path, FileAttributes.Normal);
+        }
+    }
 }

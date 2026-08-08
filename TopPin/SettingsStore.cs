@@ -50,11 +50,19 @@ public sealed class SettingsStore
         }
     }
 
-    public void Save(IReadOnlyList<PinnedWindow> pinned)
+    public bool Save(IReadOnlyList<PinnedWindow> pinned)
     {
-        var dir = Path.GetDirectoryName(_filePath);
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-        var json = JsonSerializer.Serialize(new PinnedSettings { Pinned = pinned.ToList() }, JsonOptions);
-        File.WriteAllText(_filePath, json);
+        try
+        {
+            var dir = Path.GetDirectoryName(_filePath);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            var json = JsonSerializer.Serialize(new PinnedSettings { Pinned = pinned.ToList() }, JsonOptions);
+            File.WriteAllText(_filePath, json);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 }
