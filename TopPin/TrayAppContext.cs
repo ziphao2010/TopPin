@@ -17,6 +17,7 @@ public sealed class TrayAppContext : ApplicationContext
         _pinManager = pinManager;
         _tracker = tracker;
         _pinManager.PinFailed += OnPinFailed;
+        _pinManager.PersistFailed += OnPersistFailed;
 
         _menu = new ContextMenuStrip();
         _menu.Opening += OnMenuOpening;
@@ -76,6 +77,15 @@ public sealed class TrayAppContext : ApplicationContext
         _lastBalloonAt = DateTime.Now;
         _trayIcon.BalloonTipTitle = "TopPin";
         _trayIcon.BalloonTipText = $"“{title}”置顶失败，可能需要管理员权限。";
+        _trayIcon.ShowBalloonTip(3000);
+    }
+
+    private void OnPersistFailed()
+    {
+        if ((DateTime.Now - _lastBalloonAt).TotalSeconds < 30) return;
+        _lastBalloonAt = DateTime.Now;
+        _trayIcon.BalloonTipTitle = "TopPin";
+        _trayIcon.BalloonTipText = "置顶状态保存失败，下次启动可能无法自动恢复。";
         _trayIcon.ShowBalloonTip(3000);
     }
 
