@@ -2,6 +2,8 @@
 
 轻量级窗口置顶小工具 —— 托盘菜单小程序。
 
+最新版本 **v1.0.0**，请从 [GitHub Releases](https://github.com/ziphao2010/TopPin/releases) 下载 `TopPin.exe`。
+
 ## 用法
 
 1. 运行 `TopPin.exe`，常驻系统托盘（无窗口）。
@@ -45,3 +47,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/auto-smoke.ps1
 
 - 对以管理员身份运行的应用窗口无法置顶（非提权进程），会以托盘气泡提示。
 - 需要目标机器安装 .NET 8 Desktop Runtime（框架依赖发布）。
+
+## 版本历史
+
+### v1.0.0（2026-08-08）
+
+首次正式发布，修复全面检查发现的全部缺陷：
+
+- 匹配策略重写：路径忽略大小写、标题精确匹配优先、相似度兜底（子串/应用名段）、歧义不匹配——杜绝陈旧记录误置顶与记录抢占
+- 同进程同标题多窗口状态一致性修复
+- 无法置顶窗口的托盘气泡无限弹出修复（按记录 10 分钟冷却）
+- 持久化写入失败不再崩溃（节流气泡提示）
+- 菜单图标 GDI 泄漏、DWM Cloak 属性大小修复
+- 新增实时场景回归脚本 `scripts/regression-check.ps1`
