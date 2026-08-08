@@ -54,7 +54,7 @@ public sealed class PinManager
 
     public bool TryRestore(WindowInfo w)
     {
-        var record = MatchResolver.Resolve(_records, _hwndByRecord, w.ProcessPath, w.Title);
+        var record = MatchResolver.Resolve(_records, _pinnedByHwnd.Values.ToHashSet(), w.ProcessPath, w.Title);
         if (record is null) return false;
         if (!TrySetTopMost(w.Hwnd)) return false;
 
